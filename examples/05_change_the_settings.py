@@ -1,6 +1,5 @@
 """Example 5: see what the prominence and padding settings do.
 
-    python 05_change_the_settings.py
     python 05_change_the_settings.py my_echo.avi
 
 The published settings are prominence 0.6 with padding. The others are the
@@ -10,16 +9,10 @@ sensitivity analyses in the paper.
 import sys
 
 from edes_localizer import localize
-from edes_localizer.demo import make_demo_video
 
-if len(sys.argv) > 1:
-    video = sys.argv[1]
-else:
-    video = "example_output/demo.avi"
-    make_demo_video(video)
-    print("The demo signal is so clean that prominence makes no difference here.")
-    print("Try a real echo to see its effect.")
-    print()
+if len(sys.argv) != 2:
+    sys.exit("Usage: python 05_change_the_settings.py my_echo.avi")
+video = sys.argv[1]
 
 print("Prominence  Padding  Count  Detected frames")
 for pad in (True, False):

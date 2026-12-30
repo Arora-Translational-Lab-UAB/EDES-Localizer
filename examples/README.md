@@ -1,15 +1,15 @@
 # Examples
 
-Every script runs as it is. Without a file name it makes a synthetic demo video, so you can try it before
-using your own data. Results go to a folder called `example_output`.
+Each script works on your own video. Results go to a folder called `example_output`.
 
 First [install the package](../README.md#install) and download the examples: on the repository page, click
 **Code**, then **Download ZIP**. Unzip it, open a terminal in the `examples` folder, and run for example:
 
 ```bash
-python 01_one_video.py
 python 01_one_video.py my_echo.avi
 ```
+
+If you leave out the file name, the script tells you what it needs.
 
 | Example | What it shows |
 |---|---|
@@ -27,7 +27,6 @@ python 01_one_video.py my_echo.avi
 ## The same without Python code
 
 ```bash
-edes-localizer demo                                                      # check the installation
 edes-localizer run my_echo.avi                                           # one video
 edes-localizer run my_videos/ -o results                                 # a folder
 edes-localizer run my_videos/ --no-plots                                 # the table only

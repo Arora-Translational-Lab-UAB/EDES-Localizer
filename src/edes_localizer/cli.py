@@ -1,4 +1,4 @@
-"""Command line: ``edes-localizer demo | run | evaluate | echonet-labels``."""
+"""Command line: ``edes-localizer run | evaluate | echonet-labels``."""
 
 from __future__ import annotations
 
@@ -32,10 +32,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-
-    demo = commands.add_parser("demo", help="check the installation on a made-up video")
-    demo.add_argument("-o", "--output", default="edes_demo", metavar="DIR")
-    demo.add_argument("--device", default=None, metavar="NAME")
 
     run = commands.add_parser("run", help="find candidate frames in your videos (no labels needed)")
     run.add_argument("inputs", nargs="+", metavar="VIDEO_OR_FOLDER",
@@ -84,37 +80,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _demo(args: argparse.Namespace) -> int:
-    from .demo import make_demo_video
-    from .method import load_video_frames, localize
-    from .plotting import save_plot
-
-    output = Path(args.output)
-    video = output / "demo_video.avi"
-    ed, es = make_demo_video(video)
-    result = localize(video, device=args.device)
-    frames, _ = load_video_frames(video)
-    save_plot(result, output / "demo_result.png", frames=frames, title="Synthetic demo video")
-
-    print(f"True ED frames:   {ed}")
-    print(f"True ES frames:   {es}")
-    print(f"Detected peaks:   {result.peaks}")
-    print(f"Detected troughs: {result.troughs}")
-    print("(The first and last frames can also be listed; that is expected.)")
-    print(f"Video and picture saved in: {output.resolve()}")
-    if all(min(abs(c - truth) for c in result.candidates) <= 2 for truth in ed + es):
-        print("OK: EDES-Localizer is installed and working.")
-        return 0
-    print("PROBLEM: the demo frames were not found. Please open an issue on GitHub.")
-    return 1
-
-
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        if args.command == "demo":
-            return _demo(args)
-
         if args.command == "echonet-labels":
             from .echonet import echonet_labels
 

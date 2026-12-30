@@ -6,25 +6,25 @@ import numpy as np
 import pytest
 
 from edes_localizer import localize, method
-from edes_localizer.demo import make_demo_video
+from synthetic import make_test_video
 
 
 @pytest.fixture(scope="module")
-def demo(tmp_path_factory):
-    path = tmp_path_factory.mktemp("demo") / "demo.avi"
-    ed, es = make_demo_video(path)
+def video(tmp_path_factory):
+    path = tmp_path_factory.mktemp("video") / "beating.avi"
+    ed, es = make_test_video(path)
     return path, ed, es
 
 
-def test_finds_every_true_frame(demo):
-    path, ed, es = demo
+def test_finds_every_true_frame(video):
+    path, ed, es = video
     candidates = localize(path).candidates
     for truth in ed + es:
         assert min(abs(c - truth) for c in candidates) <= 1
 
 
-def test_ed_and_es_fall_in_opposite_groups(demo):
-    path, ed, es = demo
+def test_ed_and_es_fall_in_opposite_groups(video):
+    path, ed, es = video
     result = localize(path)
     ed_group = result.peaks if min(abs(p - ed[1]) for p in result.peaks) <= 1 else result.troughs
     es_group = result.troughs if ed_group is result.peaks else result.peaks
@@ -32,8 +32,8 @@ def test_ed_and_es_fall_in_opposite_groups(demo):
     assert all(min(abs(c - t) for c in es_group) <= 1 for t in es)
 
 
-def test_defaults_are_the_published_settings(demo):
-    result = localize(demo[0])
+def test_defaults_are_the_published_settings(video):
+    result = localize(video[0])
     assert result.prominence == 0.6
     assert result.padded is True
     assert len(result.components) == 3
@@ -63,8 +63,8 @@ def test_component_rule_prefers_lowest_zero_crossing_variance():
     assert scores[1] == 0
 
 
-def test_nearest_to_returns_two_different_frames(demo):
-    path, ed, es = demo
+def test_nearest_to_returns_two_different_frames(video):
+    path, ed, es = video
     result = localize(path)
     found_ed, found_es = result.nearest_to(ed[1], es[1])
     assert abs(found_ed - ed[1]) <= 1
@@ -73,19 +73,19 @@ def test_nearest_to_returns_two_different_frames(demo):
     assert same_ed != same_es
 
 
-def test_strongest_pair_is_a_peak_and_a_trough(demo):
-    result = localize(demo[0])
+def test_strongest_pair_is_a_peak_and_a_trough(video):
+    result = localize(video[0])
     peak, trough, details = result.strongest_pair()
     assert peak in result.peaks
     assert trough in result.troughs
     assert 0.1 <= details["Independent_Pair_Gap_ms"] / 1000 <= 1.5
 
 
-def test_array_input_matches_file_input(demo):
-    frames, _ = method.load_video_frames(demo[0])
-    assert localize(frames, fps=30).candidates == localize(demo[0]).candidates
+def test_array_input_matches_file_input(video):
+    frames, _ = method.load_video_frames(video[0])
+    assert localize(frames, fps=30).candidates == localize(video[0]).candidates
     gray = method._to_gray(frames)
-    assert localize(gray, fps=30).candidates == localize(demo[0]).candidates
+    assert localize(gray, fps=30).candidates == localize(video[0]).candidates
 
 
 def test_clear_errors(tmp_path):
@@ -99,10 +99,10 @@ def test_clear_errors(tmp_path):
         localize(np.zeros((10, 10)))
 
 
-def test_method_file_works_when_copied_alone(tmp_path, demo):
+def test_method_file_works_when_copied_alone(tmp_path, video):
     shutil.copy(method.__file__, tmp_path / "method.py")
-    code = f"from method import localize; print(localize({str(demo[0])!r}).candidates)"
+    code = f"from method import localize; print(localize({str(video[0])!r}).candidates)"
     out = subprocess.run(
         [sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True, check=True
     )
-    assert out.stdout.strip() == str(localize(demo[0]).candidates)
+    assert out.stdout.strip() == str(localize(video[0]).candidates)

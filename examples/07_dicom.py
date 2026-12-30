@@ -2,8 +2,7 @@
 
     pip install "pydicom>=3.0.1" pylibjpeg pylibjpeg-libjpeg
 
-    python 07_dicom.py                # a small ultrasound sample that comes with pydicom
-    python 07_dicom.py my_echo.dcm    # your file
+    python 07_dicom.py my_echo.dcm
 
 The paper used video files, so DICOM input has not been validated there.
 """
@@ -15,9 +14,10 @@ import pydicom
 
 from edes_localizer import localize
 
-path = sys.argv[1] if len(sys.argv) > 1 else pydicom.examples.get_path("ybr_color")
+if len(sys.argv) != 2:
+    sys.exit("Usage: python 07_dicom.py my_echo.dcm")
 
-ds = pydicom.dcmread(path)
+ds = pydicom.dcmread(sys.argv[1])
 frames = pydicom.pixels.pixel_array(ds)  # (frames, height, width) or (frames, height, width, 3)
 if frames.ndim == 4:
     frames = frames[..., ::-1]  # RGB -> BGR
