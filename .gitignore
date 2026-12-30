@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Results
+edes_demo/
+example_output/
+edes_results/
+edes_evaluation.xlsx
+echonet_labels.csv
+
+# Never commit videos, medical images or data tables
+*.avi
+*.mp4
+*.mov
+*.mkv
+*.dcm
+*.npy
+*.pkl
+*.xlsx
+*.pt
+
+# System files
+.DS_Store
+Thumbs.db

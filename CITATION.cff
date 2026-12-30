@@ -1,0 +1,67 @@
+cff-version: 1.2.0
+message: If you use this software, please cite the paper below.
+title: EDES-Localizer
+type: software
+version: 1.0.0
+repository-code: https://github.com/Arora-Translational-Lab-UAB/EDES-Localizer
+license: MIT
+authors:
+  - family-names: Patel
+    given-names: Sahaj A.
+  - family-names: Kummaragunta
+    given-names: Neeraj
+  - family-names: Yerabolu
+    given-names: Krishin R.
+  - family-names: Bal
+    given-names: Harshvir S.
+  - family-names: Nayak
+    given-names: Amrita
+  - family-names: Shahid
+    given-names: Abdulla
+  - family-names: Baria
+    given-names: Priyank V.
+  - family-names: Li
+    given-names: Cynthia Y.
+  - family-names: Vekariya
+    given-names: Nehal
+  - family-names: Pampana
+    given-names: Akhil
+  - family-names: Arora
+    given-names: Pankaj
+  - family-names: Arora
+    given-names: Garima
+preferred-citation:
+  type: article
+  title: Manual annotation-free cardiac phase localization in ultrasound-enhancing agent and non-contrast echocardiograms
+  journal: European Heart Journal - Digital Health
+  year: 2026
+  month: 12
+  volume: 7
+  issue: 10
+  start: ztag199
+  doi: 10.1093/ehjdh/ztag199
+  authors:
+    - family-names: Patel
+      given-names: Sahaj A.
+    - family-names: Kummaragunta
+      given-names: Neeraj
+    - family-names: Yerabolu
+      given-names: Krishin R.
+    - family-names: Bal
+      given-names: Harshvir S.
+    - family-names: Nayak
+      given-names: Amrita
+    - family-names: Shahid
+      given-names: Abdulla
+    - family-names: Baria
+      given-names: Priyank V.
+    - family-names: Li
+      given-names: Cynthia Y.
+    - family-names: Vekariya
+      given-names: Nehal
+    - family-names: Pampana
+      given-names: Akhil
+    - family-names: Arora
+      given-names: Pankaj
+    - family-names: Arora
+      given-names: Garima

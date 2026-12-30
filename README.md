@@ -1,325 +1,156 @@
-# A Novel Framework for End-Diastolic and End-Systolic Frame Localization in Contrast and Non-Contrast Echocardiography Without Manual Annotations  
-**Sahaj Patel, BS, MS, PhD; Neeraj Kummaragunta, BS; Krishin Yerabolu, N/A; Abdulla Shahid, BS; Priyank Baria, BSN; Cynthia Li, N/A; Nehal Vekariya, MS; Akhil Pampana, MS; Pankaj Arora, MD; Garima Arora, MD**  
+# EDES-Localizer
 
-**Paper (AHA / Circulation Abstract 4373195):** https://www.ahajournals.org/doi/10.1161/circ.152.suppl_3.4373195
+[![tests](https://github.com/Arora-Translational-Lab-UAB/EDES-Localizer/actions/workflows/tests.yml/badge.svg)](https://github.com/Arora-Translational-Lab-UAB/EDES-Localizer/actions/workflows/tests.yml)
+[![paper](https://img.shields.io/badge/paper-10.1093%2Fehjdh%2Fztag199-blue)](https://doi.org/10.1093/ehjdh/ztag199)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Arora-Translational-Lab-UAB/EDES-Localizer/blob/main/examples/quickstart.ipynb)
 
-A fully automated pipeline for localizing **end-diastolic (ED)** and **end-systolic (ES)** frames in echocardiography cine loops using **optional LV ROI detection (YOLO)** and **Robust PCA + SVD** motion signal extraction—**without requiring manually annotated ED/ES reference frames**.
+Finds the end-diastolic (ED) and end-systolic (ES) frames in echocardiography videos. It works on
+contrast (ultrasound-enhancing agent) and non-contrast videos, and needs no labels, no training and
+no model weights.
 
----
+This is the code for:
 
-## Table of Contents
-- [Project Description](#project-description)
-- [Why This Project](#why-this-project)
-- [Method Overview (Theory)](#method-overview-theory)
-  - [1) ROI / Cropping](#1-roi--cropping)
-  - [2) Robust PCA Decomposition](#2-robust-pca-decomposition)
-  - [3) Motion Signal Extraction via SVD](#3-motion-signal-extraction-via-svd)
-  - [4) Cycle Selection (Spectral Dominance Ratio)](#4-cycle-selection-spectral-dominance-ratio)
-  - [5) ED/ES Localization (Peak/Valley Detection)](#5-edes-localization-peakvalley-detection)
-  - [Exclusions / Failure Cases](#exclusions--failure-cases)
-- [Results Summary](#results-summary)
-- [Repository Layout](#repository-layout)
-- [Installation](#installation)
-- [How to Run](#how-to-run)
-  - [Supported Input Modes](#supported-input-modes)
-  - [Crop Modes](#crop-modes)
-  - [Quick Start: Single AVI (Inference-only)](#quick-start-single-avi-inference-only)
-  - [Quick Start: Batch from Filename List (Inference-only)](#quick-start-batch-from-filename-list-inference-only)
-  - [Quick Start: EchoNet CSV + AVI (Labeled)](#quick-start-echonet-csv--avi-labeled)
-  - [Quick Start: UAB NPY + PKL (Labeled)](#quick-start-uab-npy--pkl-labeled)
-  - [Column Mapping for PKL Tables](#column-mapping-for-pkl-tables)
-  - [Batch Slicing](#batch-slicing)
-- [Outputs](#outputs)
-- [Tips](#tips)
-- [Citations / Acknowledgements](#citations--acknowledgements)
+> Patel SA, Kummaragunta N, Yerabolu KR, et al. **Manual annotation-free cardiac phase localization in
+> ultrasound-enhancing agent and non-contrast echocardiograms.** *European Heart Journal – Digital
+> Health* 2026;7(10):ztag199. [doi:10.1093/ehjdh/ztag199](https://doi.org/10.1093/ehjdh/ztag199)
 
----
+![The selected signal with its peaks and troughs, and the matching frames](docs/images/demo_result.png)
 
-## Project Description
+*Output for the built-in demo, which is a computer-generated video.*
 
-This repository implements a **generalizable ED/ES frame localization framework** for echocardiography cine loops that works on **contrast** and **non-contrast** images. The approach uses:
+## Read this first
 
-- **Optional LV ROI detection** via a YOLO (v12) object detector (or fixed crop / full-frame),
-- **Robust principal component analysis (RobustPCA)** to separate low-rank structure from sparse variations,
-- **SVD-derived temporal signals** to capture pseudo-periodic cardiac motion,
-- **Spectral dominance + zero-crossing stability** to select the best motion signal,
-- **Peak/valley detection** to infer ED and ES frames.
+The method returns **peaks** and **troughs**. One group is ED and the other is ES, but the method
+**cannot tell you which is which**, and it can differ from video to video. Look at the saved picture:
+the frame with the larger left ventricle is ED.
 
-The method is designed to avoid reliance on **manually annotated ED/ES training labels**, which can be costly, variable, and dataset-specific.
+For research use only. This is not a medical device.
 
----
+## Install
 
-## Why This Project
-
-End-diastolic (ED) and end-systolic (ES) frames are critical for left ventricular (LV) volume measurements in echocardiography, but manual selection can have **high inter- and intra-observer variability**.
-
-While deep learning methods have advanced ED/ES localization, many approaches require manually labeled ED/ES reference frames and may fail to generalize across different image types and acquisition conditions (especially **contrast vs non-contrast**).
-
-This project focuses on a **fully automated, annotation-free ED/ES localization method** that can operate with or without a DL-based ROI detector.
-
----
-
-## Method Overview (Theory)
-
-### 1) ROI / Cropping
-
-The pipeline supports three crop modes:
-
-- `yolo`: **YOLO crop** (select the **single best-confidence LV box across all frames**, and crop the entire cine loop to that ROI)
-- `full`: **no crop** (use full frame)
-- `fixed`: **fixed crop rectangle** (X1,Y1,X2,Y2)
-
-Cropping helps reduce background clutter and stabilize the extracted motion signal, especially for contrast studies.
-
-### 2) Robust PCA Decomposition
-
-After cropping (or using full frame), the cine loop is reshaped into a matrix representation and decomposed using **Robust PCA** into:
-
-- **Low-rank (L)**: dominant structural content (stable anatomy/appearance)
-- **Sparse (S)**: transient variations / motion / outliers
-
-This decomposition yields a more stable basis for extracting pseudo-periodic cardiac motion.
-
-### 3) Motion Signal Extraction via SVD
-
-SVD is applied to the low-rank matrix. The pipeline extracts the **top three left singular vectors** (U1, U2, U3), each serving as a candidate 1D temporal motion signal.
-
-### 4) Cycle Selection (Spectral Dominance Ratio)
-
-Each candidate U signal is analyzed to identify pseudo-periodic cardiac cycles using a **Spectral Dominance Ratio** (how strongly a dominant frequency stands out).
-
-The algorithm then:
-- detects cycles,
-- computes **zero-crossings** and their variance,
-- selects the **U with lowest zero-crossing variance** (and at least **two cycles**) as the representative cardiac motion signal.
-
-### 5) ED/ES Localization (Peak/Valley Detection)
-
-A peak detection step identifies local extrema in the selected motion signal:
-- one extremum corresponds to **ED** (typically maximal filling),
-- the opposite extremum corresponds to **ES** (typically maximal contraction).
-
-This yields predicted ED/ES frame indices for each cine loop.
-
-### Exclusions / Failure Cases
-
-If the selected motion signal contains only **one cardiac cycle**, the case is excluded (insufficient periodic structure for stable ED/ES localization). This is reported in the outputs so excluded cases are traceable.
-
----
-
-## Results Summary
-
-Validated on:
-- **UAB dataset**: N=984 (912 contrast, 72 non-contrast)
-- **EchoNet-Dynamic**: N=10,030 (non-contrast) for external validation
-
-YOLO model (trained exclusively on UAB data: 1394 train / 298 val / 300 test):
-- **mAP50 = 0.994**
-- **mAP50–95 = 0.717**
-
-Frame localization mean absolute error (MAE):
-- **UAB**: ED = 2.65 ± 2.95 frames (median 2), ES = 1.58 ± 1.49 frames (median 1)
-- **EchoNet**: ED = 3.75 ± 4.02 frames (median 2), ES = 2.72 ± 2.81 frames (median 2)
-
-Excluded due to only one cardiac cycle in the selected motion signal:
-- 5 UAB cases
-- 115 EchoNet cases
-
----
-
-## Repository Layout
-
-Typical structure:
-```
-.
-├── scripts/
-│   └── run_edvesv.py
-├── requirements.txt
-└── README.md
-```
-
-> Your local repository may include additional modules (RobustPCA utils, YOLO wrappers, helpers, etc.).
-
----
-
-## Installation
-
-If your repo has a `requirements.txt`:
+You need Python 3.10 or newer. In a terminal:
 
 ```bash
-pip install -r requirements.txt
+pip install https://github.com/Arora-Translational-Lab-UAB/EDES-Localizer/archive/refs/heads/main.zip
 ```
 
-If your repo is packaged (has `pyproject.toml` or `setup.py`):
+This also installs everything it depends on ([requirements.txt](requirements.txt)). Then check that it works:
 
 ```bash
-pip install -e .
+edes-localizer demo
 ```
 
-If you run on GPU, ensure a CUDA-enabled PyTorch build is installed.
+The last line should say `OK: EDES-Localizer is installed and working.`
 
----
+<details>
+<summary>Use a separate environment (recommended if you have other Python projects)</summary>
 
-# How to Run
-
-The main entry point is:
+With conda:
 
 ```bash
-python scripts/run_edvesv.py [args...]
+conda create -n edes python=3.12
+conda activate edes
 ```
 
-## Supported Input Modes
-
-This repo supports **labeled evaluation** and **inference-only** workflows:
-
-### Inference-only (no ED/ES required)
-- `--dataset single_avi`  
-  Run on a **single `.avi`** file and output predicted ED/ES frames.
-
-- `--dataset echonet_list`  
-  Run on a **batch of videos** specified by a **text file** of filenames (one per line).  
-  This is useful when you only have filenames and want predictions without any ED/ES labels.
-
-### Labeled evaluation (ED/ES provided)
-- `--dataset echonet_csv`  
-  AVI videos + a CSV that includes `FileName` (and optionally `EDV`, `ESV` for evaluation).
-
-- `--dataset uab_pkl`  
-  NPY arrays + a PKL table (column names can be mapped).
-
-> Note: `--output_csv` is always required. Even in inference-only mode, results are written to a CSV.
-
----
-
-## Crop Modes
-
-- `--crop_mode yolo`  
-  Uses YOLO weights from `--yolo_weights` and crops to the best LV ROI.
-
-- `--crop_mode full`  
-  Uses full frame (no cropping).
-
-- `--crop_mode fixed --fixed_crop X1 Y1 X2 Y2`  
-  Uses a constant rectangle crop.
-
----
-
-## Quick Start: Single AVI (Inference-only)
+Without conda:
 
 ```bash
-python scripts/run_edvesv.py   --dataset single_avi   --video_path /path/to/video.avi   --crop_mode yolo   --yolo_weights /path/to/yolo_weights.pt   --output_csv out_single.csv
+python -m venv edes
+source edes/bin/activate        # Windows: edes\Scripts\activate
 ```
 
-Optional: set a custom identifier for the output row:
-```bash
-python scripts/run_edvesv.py   --dataset single_avi   --video_path /path/to/video.avi   --case_id MyCase123   --crop_mode full   --output_csv out_single.csv
-```
+Then run the `pip install` line above.
+</details>
 
----
+<details>
+<summary>GPU or no GPU?</summary>
 
-## Quick Start: Batch from Filename List (Inference-only)
-
-Create a text file (e.g., `filelist.txt`) with **one filename per line** (with or without `.avi`).  
-Blank lines are ignored. Lines starting with `#` are treated as comments.
-
-Example `filelist.txt`:
-```
-# Example filenames
-CASE_001
-CASE_002.avi
-CASE_003
-```
-
-Run:
+A GPU is optional. If PyTorch finds an NVIDIA GPU, it is used automatically. If you have no GPU and use
+Linux, install the much smaller CPU version of PyTorch first:
 
 ```bash
-python scripts/run_edvesv.py   --dataset echonet_list   --video_dir /path/to/video_dir   --file_list /path/to/filelist.txt   --crop_mode full   --output_csv out_batch.csv
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
+</details>
 
----
+## Pick the way that suits you
 
-## Quick Start: EchoNet CSV + AVI (Labeled)
+| I want to… | Use |
+|---|---|
+| try it in the browser, nothing to install | [Colab notebook](https://colab.research.google.com/github/Arora-Translational-Lab-UAB/EDES-Localizer/blob/main/examples/quickstart.ipynb) |
+| run it on my videos without writing code | [`edes-localizer run`](#run-it-on-your-videos) |
+| measure the error against expert frames | [`edes-localizer evaluate`](#compare-with-expert-frames) |
+| call it from my own Python code | [`localize()`](#use-it-from-python) |
+| start from a working script | [Eight examples](examples/README.md), one for each way of using it |
+| copy one file into my project | [`method.py`](src/edes_localizer/method.py), which has the whole method and needs nothing else from this repository |
 
-### 1) YOLO crop
-```bash
-python scripts/run_edvesv.py   --dataset echonet_csv   --video_dir /path/to/video_dir   --input_csv /path/to/labels.csv   --yolo_weights /path/to/yolo_weights.pt   --crop_mode yolo   --output_csv out_yolo.csv
-```
-
-### 2) Full-frame (no crop)
-```bash
-python scripts/run_edvesv.py   --dataset echonet_csv   --video_dir /path/to/video_dir   --input_csv /path/to/labels.csv   --crop_mode full   --output_csv out_full.csv
-```
-
-### 3) Fixed crop
-Replace with your experiment's constants:
-`X1,Y1,X2,Y2 = 24,14,88,94`
+### Run it on your videos
 
 ```bash
-python scripts/run_edvesv.py   --dataset echonet_csv   --video_dir /path/to/video_dir   --input_csv /path/to/labels.csv   --crop_mode fixed   --fixed_crop 24 14 88 94   --output_csv out_fixed.csv
+edes-localizer run my_echo.avi             # one video
+edes-localizer run my_videos/ -o results   # every video in a folder
 ```
 
----
+You get `results.csv` with the peak and trough frames, and one picture per video. Frame numbers start at 0.
 
-## Quick Start: UAB NPY + PKL (Labeled)
+### Compare with expert frames
+
+Make a table (`.csv` or `.xlsx`) like [this example](examples/labels_example.csv):
+
+| FileName | ED_Frame | ES_Frame | FPS |
+|---|---|---|---|
+| patient_001.avi | 12 | 28 | 30 |
 
 ```bash
-python scripts/run_edvesv.py   --dataset uab_pkl   --npy_base_dir /path/to/npy_base_dir   --input_pkl /path/to/table.pkl   --yolo_weights /path/to/yolo_weights.pt   --crop_mode yolo   --output_csv out_uab.csv
+edes-localizer evaluate --labels labels.csv --videos my_videos/ -o report.xlsx
 ```
 
----
+The Excel report has one row per video, a summary sheet, and the software versions used.
 
-## Column Mapping for PKL Tables
+### Use it from Python
 
-If your PKL column names differ, map them with:
+```python
+from edes_localizer import localize
 
-- `--id_col` (case identifier; default tries `FileName`, `filename`, `Patient`)
-- `--ed_col` (default tries `EDV` / `ED`)
-- `--es_col` (default tries `ESV` / `ES`)
-- `--npy_col` (relative `.npy` path; default tries `npy_path`, `Path`, `FilePath`)
-
-Example:
-
-```bash
-python scripts/run_edvesv.py   --dataset uab_pkl   --input_pkl /path/to/table.pkl   --npy_base_dir /path/to/npy_base_dir   --id_col PatientFolder   --ed_col ED   --es_col ES   --npy_col NPYRelPath   --crop_mode full   --output_csv out.csv
+result = localize("my_echo.avi")
+print(result.peaks)    # for example [10, 42, 74, 99]
+print(result.troughs)  # for example [0, 26, 58, 90]
 ```
 
----
+## Documentation
 
-## Batch Slicing
+- [Examples you can run](examples/README.md)
+- [All features, options and output columns](docs/FEATURES.md), with answers to common problems
+- [How the method works](docs/METHOD.md)
+- [Reproduce the paper on EchoNet-Dynamic](docs/REPRODUCE_PAPER.md)
+- [What changed from the earlier version](CHANGELOG.md)
 
-To process only a subset of rows (useful for batching on HPC):
+## Results in the paper
 
-```bash
-python scripts/run_edvesv.py ... --start_idx 5000 --end_idx 7500
-```
+Mean absolute error (MAE) on EchoNet-Dynamic, in frames:
 
-> For `single_avi`, slicing is typically unnecessary.
+| Videos | ED | ES |
+|---|---|---|
+| All usable videos (n = 10,024) | 3.25 | 3.50 |
+| Test split (n = 1,276) | 3.19 | 3.50 |
 
----
+In the UAB contrast cohort (n = 1,267), the mean error was −27.00 ± 152.80 ms for ED and
+−14.88 ± 212.88 ms for ES.
 
-## Outputs
+Each error is the distance from the expert frame to the **nearest** detected frame, so the expert label is
+used to pick which detected frame to score. See [How errors are measured](docs/METHOD.md#how-errors-are-measured).
 
-The pipeline writes a CSV specified by `--output_csv`.
+## Data
 
-Typical output includes:
-- identifiers (e.g., `FileName` / `Patient` / ID)
-- predicted ED frame index
-- predicted ES frame index
-- crop mode and crop coordinates used (if applicable)
-- status flags (e.g., excluded due to single-cycle, YOLO failure fallback, read failure, etc.)
+No patient data is in this repository. [EchoNet-Dynamic](https://echonet.github.io/dynamic/) is available
+from Stanford under its own terms. The UAB data are not public; see the data availability statement in the paper.
 
----
+## Cite
 
-## Tips
+Please cite the paper above. GitHub's **Cite this repository** button gives APA and BibTeX.
 
-- **Use `crop_mode=yolo`** for best robustness when backgrounds vary or contrast introduces clutter.
-- **Use `crop_mode=full`** as a baseline or if YOLO weights are unavailable.
-- **Use `crop_mode=fixed`** when you need strict reproducibility across experiments or your dataset is consistently centered.
+## License and help
 
----
-
-## Citations / Acknowledgements
-
-- EchoNet-Dynamic dataset is used for external validation.
-- YOLO (v12) is used for optional LV ROI detection.
-- Robust PCA + SVD is used for extracting a stable pseudo-periodic cardiac motion signal for ED/ES localization.
+Code: [MIT License](LICENSE). Questions and bug reports:
+[open an issue](https://github.com/Arora-Translational-Lab-UAB/EDES-Localizer/issues). Please never attach
+patient videos or identifiers to an issue.
