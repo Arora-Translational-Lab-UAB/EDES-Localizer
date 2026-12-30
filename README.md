@@ -21,7 +21,6 @@ The method returns **peaks** and **troughs**. One group is ED and the other is E
 picture for each video, showing one peak frame and one trough frame. The one with the larger left ventricle
 is ED.
 
-For research use only. This is not a medical device.
 
 ## Install
 
