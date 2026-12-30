@@ -14,15 +14,12 @@ This is the code for:
 > ultrasound-enhancing agent and non-contrast echocardiograms.** *European Heart Journal – Digital
 > Health* 2026;7(10):ztag199. [doi:10.1093/ehjdh/ztag199](https://doi.org/10.1093/ehjdh/ztag199)
 
-![The selected signal with its peaks and troughs, and the matching frames](docs/images/demo_result.png)
-
-*Output for the built-in demo, which is a computer-generated video.*
-
 ## Read this first
 
 The method returns **peaks** and **troughs**. One group is ED and the other is ES, but the method
-**cannot tell you which is which**, and it can differ from video to video. Look at the saved picture:
-the frame with the larger left ventricle is ED.
+**cannot tell you which is which**, and it can differ from video to video. `edes-localizer run` saves a
+picture for each video, showing one peak frame and one trough frame. The one with the larger left ventricle
+is ED.
 
 For research use only. This is not a medical device.
 
@@ -37,10 +34,10 @@ pip install https://github.com/Arora-Translational-Lab-UAB/EDES-Localizer/archiv
 This also installs everything it depends on ([requirements.txt](requirements.txt)). Then check that it works:
 
 ```bash
-edes-localizer demo
+edes-localizer --version
 ```
 
-The last line should say `OK: EDES-Localizer is installed and working.`
+It should print `edes-localizer 1.0.0`.
 
 <details>
 <summary>Use a separate environment (recommended if you have other Python projects)</summary>
@@ -77,11 +74,11 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 | I want to… | Use |
 |---|---|
-| try it in the browser, nothing to install | [Colab notebook](https://colab.research.google.com/github/Arora-Translational-Lab-UAB/EDES-Localizer/blob/main/examples/quickstart.ipynb) |
+| run it in the browser, nothing to install | [Colab notebook](https://colab.research.google.com/github/Arora-Translational-Lab-UAB/EDES-Localizer/blob/main/examples/quickstart.ipynb) |
 | run it on my videos without writing code | [`edes-localizer run`](#run-it-on-your-videos) |
 | measure the error against expert frames | [`edes-localizer evaluate`](#compare-with-expert-frames) |
 | call it from my own Python code | [`localize()`](#use-it-from-python) |
-| start from a working script | [Eight examples](examples/README.md), one for each way of using it |
+| start from a ready script | [Eight examples](examples/README.md), one for each way of using it |
 | copy one file into my project | [`method.py`](src/edes_localizer/method.py), which has the whole method and needs nothing else from this repository |
 
 ### Run it on your videos
@@ -119,7 +116,7 @@ print(result.troughs)  # for example [0, 26, 58, 90]
 
 ## Documentation
 
-- [Examples you can run](examples/README.md)
+- [Examples](examples/README.md)
 - [All features, options and output columns](docs/FEATURES.md), with answers to common problems
 - [How the method works](docs/METHOD.md)
 - [Reproduce the paper on EchoNet-Dynamic](docs/REPRODUCE_PAPER.md)

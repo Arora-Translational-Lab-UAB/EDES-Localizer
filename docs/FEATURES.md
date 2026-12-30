@@ -1,7 +1,6 @@
 # All features
 
 - [What it can do](#what-it-can-do)
-- [`edes-localizer demo`](#edes-localizer-demo)
 - [`edes-localizer run`](#edes-localizer-run): videos without labels
 - [`edes-localizer evaluate`](#edes-localizer-evaluate): compare with expert frames
 - [`edes-localizer echonet-labels`](#edes-localizer-echonet-labels)
@@ -35,16 +34,6 @@ numbers**, not volumes.
 
 `edes-localizer --help` and `edes-localizer COMMAND --help` list the options in the terminal.
 `edes-localizer --version` prints the version.
-
-## `edes-localizer demo`
-
-Makes a synthetic beating-heart video with known ED and ES frames, runs the method, and says whether it
-worked.
-
-| Option | Meaning | Default |
-|---|---|---|
-| `-o`, `--output DIR` | where to save the video and picture | `edes_demo` |
-| `--device NAME` | `cuda`, `cuda:0` or `cpu` | GPU if there is one |
 
 ## `edes-localizer run`
 
@@ -212,7 +201,7 @@ The paper used video files, so DICOM input has not been validated there.
 ## Common problems
 
 **`edes-localizer: command not found`** Use `python -m edes_localizer` instead, for example
-`python -m edes_localizer demo`. If that fails too, the environment you installed into is not active.
+`python -m edes_localizer --version`. If that fails too, the environment you installed into is not active.
 
 **`OpenCV could not open video`** The file is damaged or in a format OpenCV cannot read. Convert it:
 `ffmpeg -i input.wmv -c:v mjpeg -q:v 2 output.avi`.

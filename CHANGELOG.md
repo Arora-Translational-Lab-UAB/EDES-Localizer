@@ -17,9 +17,9 @@ Rewritten to match the published paper
 ### New
 
 - `pip install` brings in every dependency. No YOLO, no model weights.
-- Commands: `edes-localizer demo`, `run`, `evaluate` and `echonet-labels`.
+- Commands: `edes-localizer run`, `evaluate` and `echonet-labels`.
 - `localize()` for Python, a Colab notebook, and a single file to copy (`method.py`).
-- Eight example scripts that run without any data of your own.
+- Eight example scripts, one for each way of using the package.
 - A picture for each video, and an Excel report with summary and software versions.
 - Videos that fail are listed with the reason. 0.1.0 left them out without a message.
 - Reads MP4, MOV and other formats as well as AVI.

@@ -2,8 +2,8 @@
 
     pip install scikit-learn        # for LLE and Isomap
 
-    python 08_compare_methods.py                                  # demo video
-    python 08_compare_methods.py my_echo.avi --ed 12 --es 28      # your video and expert frames
+    python 08_compare_methods.py my_echo.avi
+    python 08_compare_methods.py my_echo.avi --ed 12 --es 28      # with expert frames
     python 08_compare_methods.py my_echo.avi --roi 24 14 88 94    # choose the cavity box
 
 Methods:
@@ -27,7 +27,6 @@ from matplotlib.figure import Figure
 from scipy.stats import zscore
 
 from edes_localizer import localize
-from edes_localizer.demo import make_demo_video
 from edes_localizer.method import (
     _choose_distinct_gt_guided,
     _to_gray,
@@ -67,7 +66,7 @@ def embedding(gray, model):
 
 def main():
     parser = argparse.ArgumentParser(description="Compare methods on one video.")
-    parser.add_argument("video", nargs="?")
+    parser.add_argument("video")
     parser.add_argument("--ed", type=int, help="expert ED frame")
     parser.add_argument("--es", type=int, help="expert ES frame")
     parser.add_argument("--roi", type=int, nargs=4, metavar=("X1", "Y1", "X2", "Y2"))
@@ -76,11 +75,6 @@ def main():
         help="do not z-score the brightness and motion signals (pixel values are 0 to 1)",
     )
     args = parser.parse_args()
-
-    if args.video is None:
-        args.video = "example_output/demo.avi"
-        ed, es = make_demo_video(args.video)
-        args.ed, args.es = ed[1], es[1]
 
     frames, _ = load_video_frames(args.video)
     gray = _to_gray(frames)

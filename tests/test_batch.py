@@ -4,8 +4,8 @@ import pytest
 
 from edes_localizer import PipelineConfig, process_csv, run_videos
 from edes_localizer.cli import build_parser, main
-from edes_localizer.demo import make_demo_video
 from edes_localizer.echonet import echonet_labels
+from synthetic import make_test_video
 
 
 def _tracing(name, frame, radius):
@@ -24,7 +24,7 @@ def echonet(tmp_path_factory):
     tracings, files = [], []
     for i, (split, fps) in enumerate([("TRAIN", 50), ("TEST", 60), ("TEST", 25)]):
         name = f"0X{i}ABC"
-        ed, es = make_demo_video(root / "Videos" / f"{name}.avi", first_ed_frame=8 + i, seed=i)
+        ed, es = make_test_video(root / "Videos" / f"{name}.avi", first_ed_frame=8 + i, seed=i)
         # Real files list either frame first, so mix the order.
         order = [(ed[1], 30), (es[1], 20)] if i % 2 else [(es[1], 20), (ed[1], 30)]
         for frame, radius in order:
@@ -81,7 +81,7 @@ def test_split_and_row_range(echonet, tmp_path):
 
 def test_failed_videos_are_reported_not_dropped(echonet, tmp_path):
     folder = tmp_path / "videos"
-    make_demo_video(folder / "good one.avi")
+    make_test_video(folder / "good one.avi")
     (folder / "broken.avi").write_bytes(b"not a video")
     table = tmp_path / "labels.xlsx"
     pd.DataFrame({
@@ -120,8 +120,7 @@ def test_run_videos(echonet, tmp_path):
 
 
 def test_command_line(echonet, tmp_path, capsys):
-    assert main(["demo", "-o", str(tmp_path / "demo")]) == 0
-    assert main(["run", str(tmp_path / "demo"), "-o", str(tmp_path / "run"), "--no-plots"]) == 0
+    assert main(["run", str(echonet / "Videos"), "-o", str(tmp_path / "run"), "--no-plots"]) == 0
     assert main(["echonet-labels", "--echonet-dir", str(echonet), "-o", str(tmp_path / "l.csv")]) == 0
     evaluate = [
         "evaluate", "--labels", str(tmp_path / "l.csv"), "--videos", str(echonet / "Videos"),

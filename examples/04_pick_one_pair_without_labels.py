@@ -1,6 +1,5 @@
 """Example 4: pick one ED and one ES frame when you have no expert labels.
 
-    python 04_pick_one_pair_without_labels.py                             # demo video
     python 04_pick_one_pair_without_labels.py my_echo.avi                 # step 1
     python 04_pick_one_pair_without_labels.py my_echo.avi --peak-is ES    # step 2
 
@@ -12,21 +11,15 @@ the script what the peak was, and it names every detected frame.
 import argparse
 
 from edes_localizer import localize
-from edes_localizer.demo import make_demo_video
 from edes_localizer.method import load_video_frames
 from edes_localizer.plotting import save_plot
 
 parser = argparse.ArgumentParser()
-parser.add_argument("video", nargs="?")
+parser.add_argument("video")
 parser.add_argument("--peak-is", choices=["ED", "ES"])
 args = parser.parse_args()
 
 video = args.video
-if video is None:
-    video = "example_output/demo.avi"
-    make_demo_video(video)
-    args.peak_is = args.peak_is or "ED"  # known, because we made this video
-
 result = localize(video)
 peak, trough, details = result.strongest_pair()
 print(f"Strongest pair: peak at frame {peak}, trough at frame {trough}")
